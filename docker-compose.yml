@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: codereview-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: codereview_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - codereview-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: codereview-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - codereview-network
+
+  backend:
+    build:
+      context: ./backend
+    container_name: codereview-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=codereview_ai
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - codereview-network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: codereview-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - codereview-network
+
+volumes:
+  pgdata:
+
+networks:
+  codereview-network:
+    driver: bridge
